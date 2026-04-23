@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ImobSales · Relatório de Performance</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ─── RESET & BASE ─────────────────────────────────── */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#06070a;
+  --bg2:#0d0f14;
+  --bg3:#13151c;
+  --border:#1e2028;
+  --gold:#c9a84c;
+  --gold2:#e8c96a;
+  --gold-dim:#6b5520;
+  --gold-glow:rgba(201,168,76,.15);
+  --text:#ddd9d0;
+  --dim:#5a5850;
+  --mid:#8a8780;
+  --green:#2ecc8e;
+  --red:#e05555;
+  --blue:#4a7de8;
+  --r:12px;
+  --rs:7px;
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  font-weight:300;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:999;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px);
+}
+
+/* ─── LAYOUT ───────────────────────────────────────── */
+.wrap{max-width:1280px;margin:0 auto;padding:48px 32px}
+@media(max-width:768px){.wrap{padding:24px 16px}}
+
+/* ─── HEADER ───────────────────────────────────────── */
+.header{
+  display:flex;justify-content:space-between;align-items:flex-start;
+  padding-bottom:40px;margin-bottom:48px;
+  border-bottom:1px solid var(--border);
+  animation:fadeUp .7s ease both;
+}
+.brand{}
+.brand-logo{
+  font-family:'Playfair Display',serif;
+  font-size:32px;font-weight:700;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:-1px;line-height:1;
+}
+.brand-sub{
+  font-size:10px;letter-spacing:4px;text-transform:uppercase;
+  color:var(--dim);margin-top:6px;
+}
+.header-right{text-align:right}
+.client-label{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.client-name{
+  font-family:'Playfair Display',serif;font-size:22px;font-weight:600;
+  color:var(--text);
+}
+.period-badge{
+  display:inline-flex;align-items:center;gap:6px;margin-top:10px;
+  background:var(--gold-glow);border:1px solid var(--gold-dim);
+  border-radius:20px;padding:5px 14px;
+  font-family:'DM Mono',monospace;font-size:11px;color:var(--gold);
+}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+
+/* ─── CONNECTOR BAR ────────────────────────────────── */
+.connector{
+  background:var(--bg2);border:1px dashed var(--border);border-radius:var(--r);
+  padding:20px 24px;margin-bottom:40px;
+  display:flex;align-items:center;gap:16px;
+  animation:fadeUp .7s .1s ease both;
+}
+.connector-icon{
+  width:42px;height:42px;border-radius:9px;flex-shrink:0;
+  background:var(--gold-glow);border:1px solid var(--gold-dim);
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+}
+.connector-body{flex:1}
+.connector-title{font-size:13px;font-weight:500;margin-bottom:4px}
+.connector-desc{font-size:11px;color:var(--dim)}
+.url-row{display:flex;gap:8px;margin-top:10px}
+input[type=text]{
+  flex:1;background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);
+  color:var(--text);font-family:'DM Mono',monospace;font-size:11px;
+  padding:9px 14px;outline:none;transition:border-color .2s;
+}
+input[type=text]:focus{border-color:var(--gold-dim)}
+input[type=text]::placeholder{color:var(--dim)}
+.btn{
+  background:linear-gradient(135deg,var(--gold-dim),var(--gold));
+  color:#06070a;border:none;border-radius:var(--rs);
+  padding:9px 18px;font-size:11px;font-weight:500;
+  letter-spacing:1px;text-transform:uppercase;
+  cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;
+  transition:opacity .2s,transform .1s;
+}
+.btn:hover{opacity:.88;transform:translateY(-1px)}
+.btn-ghost{background:transparent;border:1px solid var(--gold-dim);color:var(--gold)}
+.status-msg{font-size:11px;color:var(--dim);align-self:center;font-family:'DM Mono',monospace}
+
+/* ─── SECTION LABEL ────────────────────────────────── */
+.section-label{
+  font-size:10px;letter-spacing:3px;text-transform:uppercase;
+  color:var(--gold-dim);margin-bottom:16px;
+}
+
+/* ─── KPI GRID ─────────────────────────────────────── */
+.kpi-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
+  margin-bottom:14px;
+}
+@media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.kpi-grid{grid-template-columns:1fr 1fr}}
+
+.kpi{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);
+  padding:26px 22px;position:relative;overflow:hidden;
+  transition:border-color .3s,transform .25s;
+  animation:fadeUp .7s ease both;
+}
+.kpi::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.kpi:hover{border-color:rgba(201,168,76,.3);transform:translateY(-2px)}
+.kpi:hover::before{opacity:1}
+.kpi:nth-child(1){animation-delay:.1s}
+.kpi:nth-child(2){animation-delay:.15s}
+.kpi:nth-child(3){animation-delay:.2s}
+.kpi:nth-child(4){animation-delay:.25s}
+.kpi-label{font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--dim);margin-bottom:12px}
+.kpi-val{
+  font-family:'Playfair Display',serif;font-size:38px;font-weight:600;
+  color:var(--gold);line-height:1;margin-bottom:10px;
+}
+.kpi-sub{font-size:11px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.tag{font-size:10px;font-family:'DM Mono',monospace;padding:2px 8px;border-radius:4px}
+.tag.up{background:rgba(46,204,142,.12);color:var(--green)}
+.tag.down{background:rgba(224,85,85,.12);color:var(--red)}
+.tag.neu{background:rgba(201,168,76,.1);color:var(--gold)}
+
+/* ─── CHARTS ───────────────────────────────────────── */
+.charts-row{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-bottom:14px}
+@media(max-width:800px){.charts-row{grid-template-columns:1fr}}
+.chart-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);
+  padding:28px;animation:fadeUp .7s .3s ease both;
+}
+.chart-title{font-family:'Playfair Display',serif;font-size:16px;margin-bottom:3px}
+.chart-sub{font-size:11px;color:var(--dim);margin-bottom:22px}
+.chart-wrap{position:relative;height:200px}
+
+/* ─── TABLE ────────────────────────────────────────── */
+.table-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);
+  padding:28px;margin-bottom:14px;animation:fadeUp .7s .35s ease both;overflow-x:auto;
+}
+.table-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.table-head-title{font-family:'Playfair Display',serif;font-size:16px}
+.table-head-sub{font-size:11px;color:var(--dim)}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:700px}
+thead th{
+  text-align:left;padding:9px 12px;
+  font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);
+  border-bottom:1px solid var(--border);font-weight:400;
+}
+tbody tr{border-bottom:1px solid rgba(30,32,40,.7);transition:background .2s;cursor:default}
+tbody tr:hover{background:rgba(201,168,76,.04)}
+tbody tr:last-child{border-bottom:none}
+tbody td{padding:13px 12px;vertical-align:middle}
+.td-camp{font-weight:400;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status-pill{
+  font-size:9px;padding:3px 9px;border-radius:20px;letter-spacing:1px;text-transform:uppercase;
+}
+.status-pill.on{background:rgba(46,204,142,.1);color:var(--green);border:1px solid rgba(46,204,142,.2)}
+.status-pill.off{background:rgba(224,85,85,.1);color:var(--red);border:1px solid rgba(224,85,85,.2)}
+.mono{font-family:'DM Mono',monospace;color:var(--text)}
+.mono.gold{color:var(--gold)}
+.bar-wrap{display:flex;align-items:center;gap:8px}
+.bar-track{flex:1;height:3px;background:var(--border);border-radius:2px;overflow:hidden;min-width:60px}
+.bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--gold-dim),var(--gold));transition:width 1.2s ease}
+.bar-pct{font-size:10px;color:var(--dim);font-family:'DM Mono',monospace;min-width:32px}
+
+/* ─── ALERTAS ──────────────────────────────────────── */
+.alertas-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:700px){.alertas-grid{grid-template-columns:1fr}}
+.alert-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);
+  padding:24px;animation:fadeUp .7s .4s ease both;
+}
+.alert-card-title{font-family:'Playfair Display',serif;font-size:15px;margin-bottom:18px}
+.alert-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 0;border-bottom:1px solid rgba(30,32,40,.7);font-size:12px;
+}
+.alert-row:last-child{border-bottom:none}
+.alert-key{color:var(--mid)}
+.alert-val{font-family:'DM Mono',monospace}
+.alert-status{font-size:11px;font-weight:500}
+.🟢{color:var(--green)}.🟡{color:#e8c050}.🔴{color:var(--red)}
+
+/* ─── EMPTY STATE ──────────────────────────────────── */
+.empty{
+  text-align:center;padding:60px 20px;color:var(--dim);
+  font-size:13px;line-height:2;
+}
+.empty-icon{font-size:36px;margin-bottom:16px;opacity:.4}
+
+/* ─── FOOTER ───────────────────────────────────────── */
+footer{
+  border-top:1px solid var(--border);padding-top:28px;
+  display:flex;justify-content:space-between;align-items:center;
+  animation:fadeUp .7s .5s ease both;
+  flex-wrap:wrap;gap:12px;
+}
+.footer-brand{font-family:'Playfair Display',serif;font-size:16px;color:var(--gold)}
+.footer-info{font-size:10px;color:var(--dim);text-align:right;line-height:2;font-family:'DM Mono',monospace}
+
+/* ─── ANIMATIONS ───────────────────────────────────── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.loading{
+  background:linear-gradient(90deg,var(--bg3) 25%,var(--bg2) 50%,var(--bg3) 75%);
+  background-size:200% 100%;animation:shimmer 1.5s infinite;
+  border-radius:4px;color:transparent;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- HEADER -->
+<header class="header">
+  <div class="brand">
+    <div class="brand-logo">ImobSales</div>
+    <div class="brand-sub">Tráfego Pago · Mercado Imobiliário</div>
+  </div>
+  <div class="header-right">
+    <div class="client-label">Cliente</div>
+    <div class="client-name" id="clientName">—</div>
+    <div class="period-badge">
+      <span class="live-dot"></span>
+      <span id="periodText">Aguardando dados</span>
+    </div>
+  </div>
+</header>
+
+<!-- CONNECTOR -->
+<div class="connector">
+  <div class="connector-icon">📊</div>
+  <div class="connector-body">
+    <div class="connector-title">Conectar Google Sheets</div>
+    <div class="connector-desc">Publique a planilha → Arquivo → Publicar na web → Aba "campanhas" → CSV → copie o link e cole aqui</div>
+    <div class="url-row">
+      <input type="text" id="csvUrl" placeholder="https://docs.google.com/spreadsheets/d/.../pub?gid=...&single=true&output=csv">
+      <button class="btn" onclick="loadCSV()">Carregar</button>
+      <button class="btn btn-ghost" onclick="loadDemo()">Demo</button>
+    </div>
+  </div>
+  <span class="status-msg" id="statusMsg"></span>
+</div>
+
+<!-- KPIs -->
+<div class="section-label">📈 Indicadores do Período</div>
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-label">Investimento Total</div><div class="kpi-val" id="k-invest">—</div><div class="kpi-sub"><span class="tag neu" id="t-invest">últimos 30d</span></div></div>
+  <div class="kpi"><div class="kpi-label">Leads Gerados</div><div class="kpi-val" id="k-leads">—</div><div class="kpi-sub"><span class="tag neu" id="t-leads">período</span></div></div>
+  <div class="kpi"><div class="kpi-label">CPL Médio</div><div class="kpi-val" id="k-cpl">—</div><div class="kpi-sub"><span class="tag neu" id="t-cpl">custo/lead</span></div></div>
+  <div class="kpi"><div class="kpi-label">Impressões Totais</div><div class="kpi-val" id="k-imp">—</div><div class="kpi-sub"><span class="tag neu" id="t-imp">alcance</span></div></div>
+</div>
+<div class="kpi-grid" style="margin-bottom:40px">
+  <div class="kpi"><div class="kpi-label">CTR Médio</div><div class="kpi-val" id="k-ctr">—</div><div class="kpi-sub"><span class="tag neu">benchmark: 1.5%</span></div></div>
+  <div class="kpi"><div class="kpi-label">Frequência Média</div><div class="kpi-val" id="k-freq">—</div><div class="kpi-sub"><span class="tag neu">ideal: &lt; 3.5</span></div></div>
+  <div class="kpi"><div class="kpi-label">CPM Médio</div><div class="kpi-val" id="k-cpm">—</div><div class="kpi-sub"><span class="tag neu">custo/1k imp.</span></div></div>
+  <div class="kpi"><div class="kpi-label">Campanhas Ativas</div><div class="kpi-val" id="k-camps">—</div><div class="kpi-sub"><span class="tag neu">com dados</span></div></div>
+</div>
+
+<!-- CHARTS -->
+<div class="section-label">📉 Análise Visual</div>
+<div class="charts-row">
+  <div class="chart-card">
+    <div class="chart-title">Investimento por Campanha</div>
+    <div class="chart-sub">Top campanhas por verba investida</div>
+    <div class="chart-wrap"><canvas id="investChart"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">CPL por Campanha</div>
+    <div class="chart-sub">Custo por lead — menor é melhor</div>
+    <div class="chart-wrap"><canvas id="cplChart"></canvas></div>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="section-label">🎯 Performance por Campanha</div>
+<div class="table-card">
+  <div class="table-head">
+    <div>
+      <div class="table-head-title">Todas as Campanhas</div>
+      <div class="table-head-sub">Resultados individuais do período</div>
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Campanha</th>
+        <th>Status</th>
+        <th>Investido</th>
+        <th>Impressões</th>
+        <th>Leads</th>
+        <th>CPL</th>
+        <th>CTR</th>
+        <th>Frequência</th>
+        <th>Performance</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody">
+      <tr><td colspan="9"><div class="empty"><div class="empty-icon">📊</div>Carregue os dados ou clique em Demo para visualizar</div></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ALERTAS -->
+<div class="section-label">🚨 Alertas de Otimização</div>
+<div class="alertas-grid">
+  <div class="alert-card">
+    <div class="alert-card-title">Criativos para Revisar</div>
+    <div id="alertCreativos"><div class="empty" style="padding:20px"><div class="empty-icon">✅</div>Sem alertas críticos</div></div>
+  </div>
+  <div class="alert-card">
+    <div class="alert-card-title">Resumo Geral</div>
+    <div id="alertResumo"></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">ImobSales</div>
+  <div class="footer-info" id="footerInfo">imobsales.com.br · Balneário Camboriú, SC<br>Relatório gerado automaticamente</div>
+</footer>
+
+</div><!-- /wrap -->
+
+<script>
+// ── CONFIG ────────────────────────────────────────────
+Chart.defaults.color = '#5a5850';
+Chart.defaults.font.family = 'DM Mono, monospace';
+Chart.defaults.font.size = 10;
+let charts = {};
+
+// ── DEMO DATA ─────────────────────────────────────────
+const DEMO = [
+  {campanha:'[LEADS] BLUE TOWER E AQUAMARINE',status:'ATIVA',investimento:2120.87,impressoes:25744,alcance:14786,cliques:232,ctr:0.90,leads:26,cpl:81.57,frequencia:1.74,cpm:82.38},
+  {campanha:'[LEADS] JARDIM TIJUCAS',status:'ATIVA',investimento:1840.00,impressoes:38200,alcance:22100,cliques:410,ctr:1.07,leads:38,cpl:48.42,frequencia:1.73,cpm:48.16},
+  {campanha:'[LEADS] RESERVA ARAUC NACIONAL',status:'ATIVA',investimento:647.22,impressoes:18074,alcance:13453,cliques:140,ctr:0.77,leads:11,cpl:58.84,frequencia:1.34,cpm:35.81},
+  {campanha:'[LEADS] ILHA GALÉ MARISCAL',status:'ATIVA',investimento:648.30,impressoes:16474,alcance:10885,cliques:146,ctr:0.89,leads:10,cpl:64.83,frequencia:1.51,cpm:39.35},
+  {campanha:'[LEADS] PORTO BELO MOBILADO',status:'PAUSADA',investimento:320.00,impressoes:8200,alcance:5100,cliques:62,ctr:0.76,leads:3,cpl:106.67,frequencia:1.61,cpm:39.02},
+];
+
+function loadDemo(){
+  renderAll(DEMO, 'Idelar Imóveis', 'últimos 30 dias (demo)');
+  document.getElementById('statusMsg').textContent = '✓ Dados de demonstração';
+}
+
+// ── CSV LOADER ────────────────────────────────────────
+async function loadCSV(){
+  const url = document.getElementById('csvUrl').value.trim();
+  if(!url){ alert('Cole a URL do CSV do Google Sheets'); return; }
+  document.getElementById('statusMsg').textContent = 'Carregando...';
+  try {
+    const res = await fetch(url);
+    if(!res.ok) throw new Error('Erro ao acessar o CSV');
+    const text = await res.text();
+    const rows = text.trim().split('\n').map(r => r.split(','));
+    const headers = rows[0].map(h => h.trim().toLowerCase());
+
+    const idx = k => headers.indexOf(k);
+    const data = rows.slice(1)
+      .filter(r => r[idx('campanha')] && r[idx('campanha')].trim() !== '')
+      .map(r => ({
+        campanha:    r[idx('campanha')]?.trim() || '',
+        status:      r[idx('status')]?.trim() || 'ATIVA',
+        investimento:parseFloat(r[idx('investimento')]) || 0,
+        impressoes:  parseFloat(r[idx('impressoes')]) || 0,
+        alcance:     parseFloat(r[idx('alcance')]) || 0,
+        cliques:     parseFloat(r[idx('cliques')]) || 0,
+        ctr:         parseFloat(r[idx('ctr')]) || 0,
+        leads:       parseFloat(r[idx('leads')]) || 0,
+        cpl:         parseFloat(r[idx('cpl')]) || 0,
+        frequencia:  parseFloat(r[idx('frequencia')]) || 0,
+        cpm:         parseFloat(r[idx('cpm')]) || 0,
+      }));
+
+    renderAll(data, 'Seu Cliente', 'últimos 30 dias');
+    document.getElementById('statusMsg').textContent = `✓ ${data.length} campanhas carregadas`;
+  } catch(e){
+    document.getElementById('statusMsg').textContent = '✗ Erro: ' + e.message;
+  }
+}
+
+// ── RENDER ALL ────────────────────────────────────────
+function renderAll(data, client, period){
+  document.getElementById('clientName').textContent = client;
+  document.getElementById('periodText').textContent = period;
+  document.getElementById('footerInfo').innerHTML =
+    `imobsales.com.br · Balneário Camboriú, SC<br>Atualizado em ${new Date().toLocaleDateString('pt-BR')}`;
+
+  renderKPIs(data);
+  renderCharts(data);
+  renderTable(data);
+  renderAlertas(data);
+}
+
+// ── KPIs ──────────────────────────────────────────────
+function brl(n){ return 'R$' + n.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0}) }
+function num(n){ return n.toLocaleString('pt-BR') }
+function pct(n){ return n.toFixed(2) + '%' }
+
+function renderKPIs(data){
+  const invest = data.reduce((s,r) => s + r.investimento, 0);
+  const leads  = data.reduce((s,r) => s + r.leads, 0);
+  const imp    = data.reduce((s,r) => s + r.impressoes, 0);
+  const cpl    = leads > 0 ? invest / leads : 0;
+  const ctr    = data.filter(r=>r.ctr>0).reduce((s,r,_,a) => s + r.ctr/a.length, 0);
+  const freq   = data.filter(r=>r.frequencia>0).reduce((s,r,_,a) => s + r.frequencia/a.length, 0);
+  const cpm    = data.filter(r=>r.cpm>0).reduce((s,r,_,a) => s + r.cpm/a.length, 0);
+  const camps  = data.filter(r=>r.investimento>0).length;
+
+  document.getElementById('k-invest').textContent = brl(invest);
+  document.getElementById('k-leads').textContent  = num(leads);
+  document.getElementById('k-cpl').textContent    = brl(cpl);
+  document.getElementById('k-imp').textContent    = num(imp);
+  document.getElementById('k-ctr').textContent    = pct(ctr);
+  document.getElementById('k-freq').textContent   = freq.toFixed(2) + 'x';
+  document.getElementById('k-cpm').textContent    = brl(cpm);
+  document.getElementById('k-camps').textContent  = camps;
+
+  // Tags de status
+  const freqTag = document.getElementById('t-freq') || document.querySelector('#k-freq + .kpi-sub .tag');
+  if(freq > 3.5){
+    document.querySelectorAll('.tag.neu')[5]?.classList.add('down');
+  }
+}
+
+// ── CHARTS ────────────────────────────────────────────
+function renderCharts(data){
+  const top = [...data].filter(r=>r.investimento>0).sort((a,b)=>b.investimento-a.investimento).slice(0,7);
+  const labels = top.map(r => r.campanha.replace(/\[.*?\]\s*/g,'').substring(0,22));
+
+  // Destroy old
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+
+  // Investimento
+  const ctx1 = document.getElementById('investChart').getContext('2d');
+  const grad1 = ctx1.createLinearGradient(0,0,0,200);
+  grad1.addColorStop(0,'rgba(201,168,76,.7)');
+  grad1.addColorStop(1,'rgba(107,85,32,.3)');
+
+  charts.invest = new Chart(ctx1,{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[{
+        data: top.map(r=>r.investimento),
+        backgroundColor: grad1,
+        borderColor:'rgba(201,168,76,.6)',
+        borderWidth:1,
+        borderRadius:5,
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{display:false},border:{color:'#1e2028'},ticks:{maxRotation:30}},
+        y:{grid:{color:'rgba(30,32,40,.8)'},border:{color:'#1e2028'},
+          ticks:{callback:v=>'R$'+v.toLocaleString('pt-BR')}}
+      }
+    }
+  });
+
+  // CPL
+  const topCPL = [...data].filter(r=>r.cpl>0).sort((a,b)=>a.cpl-b.cpl).slice(0,7);
+  const lblCPL = topCPL.map(r => r.campanha.replace(/\[.*?\]\s*/g,'').substring(0,22));
+  const maxCPL = Math.max(...topCPL.map(r=>r.cpl));
+
+  const ctx2 = document.getElementById('cplChart').getContext('2d');
+  charts.cpl = new Chart(ctx2,{
+    type:'bar',
+    data:{
+      labels: lblCPL,
+      datasets:[{
+        data: topCPL.map(r=>r.cpl),
+        backgroundColor: topCPL.map(r =>
+          r.cpl < 80  ? 'rgba(46,204,142,.5)' :
+          r.cpl < 150 ? 'rgba(201,168,76,.5)' : 'rgba(224,85,85,.5)'
+        ),
+        borderColor: topCPL.map(r =>
+          r.cpl < 80  ? '#2ecc8e' :
+          r.cpl < 150 ? '#c9a84c' : '#e05555'
+        ),
+        borderWidth:1,borderRadius:5,
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(30,32,40,.8)'},border:{color:'#1e2028'},
+          ticks:{callback:v=>'R$'+v}},
+        y:{grid:{display:false},border:{color:'#1e2028'}}
+      }
+    }
+  });
+}
+
+// ── TABLE ─────────────────────────────────────────────
+function renderTable(data){
+  const sorted = [...data].sort((a,b)=>b.investimento-a.investimento);
+  const maxInvest = Math.max(...sorted.map(r=>r.investimento),1);
+
+  const tbody = document.getElementById('tableBody');
+  if(!sorted.length){
+    tbody.innerHTML = '<tr><td colspan="9"><div class="empty"><div class="empty-icon">📊</div>Nenhum dado disponível</div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = sorted.map(r => {
+    const score = Math.min(100, Math.round((r.investimento/maxInvest)*100));
+    const isOn  = r.status?.toUpperCase().includes('ATIVA') || r.status?.toUpperCase() === 'ACTIVE';
+    const cplColor = r.cpl < 80 ? '#2ecc8e' : r.cpl < 150 ? '#c9a84c' : '#e05555';
+    return `<tr>
+      <td class="td-camp" title="${r.campanha}">${r.campanha.replace(/\[.*?\]\s*/g,'')}</td>
+      <td><span class="status-pill ${isOn?'on':'off'}">${isOn?'Ativa':'Pausada'}</span></td>
+      <td class="mono">${brl(r.investimento)}</td>
+      <td class="mono">${num(r.impressoes)}</td>
+      <td class="mono gold">${num(r.leads)}</td>
+      <td class="mono" style="color:${cplColor}">${r.cpl>0?brl(r.cpl):'—'}</td>
+      <td class="mono">${r.ctr>0?pct(r.ctr):'—'}</td>
+      <td class="mono" style="color:${r.frequencia>3.5?'#e05555':'inherit'}">${r.frequencia>0?r.frequencia.toFixed(2)+'x':'—'}</td>
+      <td><div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:${score}%"></div></div><span class="bar-pct">${score}%</span></div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── ALERTAS ───────────────────────────────────────────
+function renderAlertas(data){
+  const invest = data.reduce((s,r)=>s+r.investimento,0);
+  const leads  = data.reduce((s,r)=>s+r.leads,0);
+  const cpl    = leads>0 ? invest/leads : 0;
+  const freq   = data.filter(r=>r.frequencia>0);
+  const avgFreq = freq.length ? freq.reduce((s,r)=>s+r.frequencia,0)/freq.length : 0;
+
+  // Alertas criativos
+  const problemas = data.filter(r => r.frequencia>3.5 || r.cpl>300);
+  const alertDiv = document.getElementById('alertCreativos');
+  if(problemas.length===0){
+    alertDiv.innerHTML = '<div class="empty" style="padding:20px"><div class="empty-icon">✅</div>Sem alertas críticos</div>';
+  } else {
+    alertDiv.innerHTML = problemas.map(r => {
+      const motivo = r.frequencia>3.5 ? '🔴 Criativo cansado (freq '+r.frequencia.toFixed(1)+'x)' :
+                     r.cpl>300        ? '🟡 CPL alto ('+brl(r.cpl)+')' : '🟡 Revisar';
+      return `<div class="alert-row">
+        <span class="alert-key" title="${r.campanha}">${r.campanha.replace(/\[.*?\]\s*/g,'').substring(0,28)}</span>
+        <span class="alert-status">${motivo}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // Resumo
+  const resumo = [
+    ['Investimento total', brl(invest)],
+    ['Total de leads', num(leads)],
+    ['CPL médio', leads>0 ? brl(cpl) : '—'],
+    ['Frequência média', avgFreq>0 ? avgFreq.toFixed(2)+'x' : '—'],
+    ['Campanhas com dados', data.filter(r=>r.investimento>0).length],
+    ['Status geral', cpl < 100 && avgFreq < 3.5 ? '🟢 Saudável' : avgFreq > 3.5 ? '🔴 Atenção' : '🟡 Monitorar'],
+  ];
+  document.getElementById('alertResumo').innerHTML = resumo.map(([k,v]) =>
+    `<div class="alert-row"><span class="alert-key">${k}</span><span class="alert-val">${v}</span></div>`
+  ).join('');
+}
+
+// Auto demo
+loadDemo();
+</script>
+</body>
+</html>
